@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "ObsEngine.h"
 
 #include <QLabel>
 #include <QPushButton>
@@ -111,6 +112,8 @@ MainWindow::MainWindow(QWidget *parent)
       QPlainTextEdit { background:#101319; border:1px solid #303744; border-radius:6px; color:#adb5c3; }
     )");
 }
+
+MainWindow::~MainWindow() = default;
 
 void MainWindow::initializeEngine()
 {
