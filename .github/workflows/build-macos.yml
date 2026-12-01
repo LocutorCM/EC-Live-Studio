@@ -112,6 +112,8 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=x86_64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
             -DQt6_DIR="$Qt6_DIR" \
+            -DEC_QT_FRAMEWORK_DIR="$QT_ROOT/lib" \
+            -DSIMDE_INCLUDE_DIR="$SIMDE_INCLUDE_DIR" \
             -DLIBOBS_ROOT="$OBS_APP/Contents/Frameworks" \
             -DLIBOBS_INCLUDE_DIR="$LIBOBS_INCLUDE_DIR" \
             -DLIBOBS_LIBRARY="$LIBOBS_LIBRARY"
