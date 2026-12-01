@@ -13,6 +13,11 @@ if(APPLE)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version" FORCE)
 endif()
 
+# Pin framework discovery to the standalone Qt SDK, never OBS's bundled frameworks.
+set(EC_QT_FRAMEWORK_DIR "" CACHE PATH "Directory containing the selected Qt frameworks")
+if(APPLE AND EC_QT_FRAMEWORK_DIR)
+  set(CMAKE_FRAMEWORK_PATH "${EC_QT_FRAMEWORK_DIR}")
+endif()
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 set(LIBOBS_ROOT "" CACHE PATH "Ruta a libobs.framework o al prefijo de libOBS")
@@ -51,7 +56,12 @@ qt_add_executable(ECLiveStudio MACOSX_BUNDLE
   src/MainWindow.cpp src/MainWindow.h
   src/ObsEngine.cpp src/ObsEngine.h
 )
-target_include_directories(ECLiveStudio PRIVATE "${LIBOBS_INCLUDE_DIR}")
+target_include_directories(ECLiveStudio BEFORE PRIVATE "${LIBOBS_INCLUDE_DIR}")
+if(APPLE AND EC_QT_FRAMEWORK_DIR)
+  # -F order matters: QtWidgets must resolve from the selected Qt SDK first.
+  target_compile_options(ECLiveStudio PRIVATE "-F${EC_QT_FRAMEWORK_DIR}")
+  target_link_options(ECLiveStudio PRIVATE "-F${EC_QT_FRAMEWORK_DIR}")
+endif()
 target_link_libraries(ECLiveStudio PRIVATE Qt6::Widgets "${LIBOBS_LIBRARY}")
 
 set_target_properties(ECLiveStudio PROPERTIES
