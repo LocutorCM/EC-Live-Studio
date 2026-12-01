@@ -27,11 +27,13 @@ jobs:
       - name: Install build tools
         run: |
           brew install cmake python
-          python3 -m pip install --user aqtinstall
+          python3 -m venv "$RUNNER_TEMP/qt-venv"
+          "$RUNNER_TEMP/qt-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/qt-venv/bin/python" -m pip install aqtinstall
 
       - name: Install Qt 6.8.3 for Intel
         run: |
-          python3 -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
+          "$RUNNER_TEMP/qt-venv/bin/python" -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
           echo "Qt6_DIR=$RUNNER_TEMP/Qt/6.8.3/macos/lib/cmake/Qt6" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/Qt/6.8.3/macos/bin" >> "$GITHUB_PATH"
 
