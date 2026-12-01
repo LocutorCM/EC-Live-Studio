@@ -21,6 +21,14 @@ if [[ -z "${LIBOBS_ROOT:-}" ]]; then
   fail "Define LIBOBS_ROOT. Puede apuntar a libobs.framework o a un prefijo de desarrollo que incluya obs.h."
 fi
 
+if [[ -z "${SIMDE_INCLUDE_DIR:-}" ]]; then
+  if command -v brew >/dev/null 2>&1 && brew list --versions simde >/dev/null 2>&1; then
+    SIMDE_INCLUDE_DIR="$(brew --prefix simde)/include"
+  else
+    fail "Falta SIMDe. Instálalo con: brew install simde; después define SIMDE_INCLUDE_DIR al directorio include."
+  fi
+fi
+[[ -f "${SIMDE_INCLUDE_DIR}/simde/x86/sse2.h" ]] || fail "No se encontró simde/x86/sse2.h en ${SIMDE_INCLUDE_DIR}."
 if [[ -z "${Qt6_DIR:-}" ]]; then
   info "Qt6_DIR no está definido; CMake intentará encontrar Qt 6 automáticamente."
 fi
