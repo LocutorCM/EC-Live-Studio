@@ -7,7 +7,7 @@
   <key>CFBundleDisplayName</key>
   <string>EC Live Studio</string>
   <key>CFBundleExecutable</key>
-  <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+  <string>ECLiveStudio</string>
   <key>CFBundleIdentifier</key>
   <string>com.locutorcm.eclivestudio</string>
   <key>CFBundleInfoDictionaryVersion</key>
