@@ -20,8 +20,8 @@ bool ObsEngine::initialize(QString *error)
     const QString frameworksPath = QDir(resources).absoluteFilePath("../Frameworks");
     const QString pluginsPath = QDir(resources).absoluteFilePath("../PlugIns");
     const QString libobsDataPath = QDir(resources).absoluteFilePath("data/libobs");
-    const QString configPath = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
-                                   .absoluteFilePath("EC Live Studio/obs-module-config");
+    const QString configPath = QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
+                                   .absoluteFilePath("obs-module-config");
 
     if (!QDir(pluginsPath).exists() || !QDir(frameworksPath).exists()) {
         if (error) *error = "Faltan los directorios PlugIns o Frameworks de libOBS dentro del bundle.";
@@ -49,8 +49,15 @@ bool ObsEngine::initialize(QString *error)
                                       const QString &binaryName) -> bool {
         const QString bundle = QDir(pluginsPath).absoluteFilePath(
             bundleName + ".plugin/Contents");
-        const QString binary = QDir(bundle).absoluteFilePath(
-            "MacOS/" + binaryName);
+        QString binary = QDir(bundle).absoluteFilePath("MacOS/" + binaryName);
+        if (!QFileInfo::exists(binary)) {
+            const QString withSo = binary + ".so";
+            const QString withDylib = binary + ".dylib";
+            if (QFileInfo::exists(withSo))
+                binary = withSo;
+            else if (QFileInfo::exists(withDylib))
+                binary = withDylib;
+        }
         const QString data = QDir(bundle).absoluteFilePath("Resources");
         if (!QFileInfo::exists(binary))
             return false;
@@ -137,8 +144,9 @@ bool ObsEngine::attachPreview(QWidget *nativeWidget, QString *error)
     const WId nativeId = nativeWidget->winId();
     struct gs_init_data init = {};
     init.window.view = reinterpret_cast<id>(static_cast<uintptr_t>(nativeId));
-    init.cx = static_cast<uint32_t>(qMax(1, nativeWidget->width()));
-    init.cy = static_cast<uint32_t>(qMax(1, nativeWidget->height()));
+    const qreal scale = nativeWidget->devicePixelRatioF();
+    init.cx = static_cast<uint32_t>(qMax(1, qRound(nativeWidget->width() * scale)));
+    init.cy = static_cast<uint32_t>(qMax(1, qRound(nativeWidget->height() * scale)));
     init.num_backbuffers = 2;
     init.format = GS_BGRA;
     init.zsformat = GS_ZS_NONE;
