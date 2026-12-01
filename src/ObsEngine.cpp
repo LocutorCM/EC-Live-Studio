@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QWidget>
+#include <QStandardPaths>
 
 #include <cstdint>
 
@@ -19,7 +20,7 @@ bool ObsEngine::initialize(QString *error)
     const QString pluginBinaryPath = QDir(resources).absoluteFilePath("obs-plugins/64bit");
     const QString pluginDataPath = QDir(resources).absoluteFilePath("data/obs-plugins/%module%");
     const QString libobsDataPath = QDir(resources).absoluteFilePath("data/libobs");
-    const QString configPath = QDir(QCoreApplication::applicationSupportDirectory())
+    const QString configPath = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
                                    .absoluteFilePath("EC Live Studio/obs-module-config");
 
     if (!QDir(pluginBinaryPath).exists()) {
@@ -137,7 +138,7 @@ bool ObsEngine::addInputSource(const char *typeId, const char *sourceName, QStri
         if (error) *error = "El motor o la escena no están inicializados.";
         return false;
     }
-    if (!obs_get_source_display_name(typeId)) {
+    if (!obs_source_get_display_name(typeId)) {
         if (error) *error = QString("No está disponible el módulo de captura '%1'.")
                                 .arg(QString::fromUtf8(typeId));
         return false;
