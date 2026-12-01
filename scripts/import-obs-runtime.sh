@@ -23,7 +23,11 @@ DATA="$OBS_APP/Contents/Resources/data"
 [[ -d "$DATA/libobs" ]] || fail "Faltan los datos de libOBS."
 
 LIBOBS_BINARY="$FRAMEWORKS/libobs.framework/Versions/Current/libobs"
-lipo -verify_arch x86_64 "$LIBOBS_BINARY" >/dev/null 2>&1 || fail "La biblioteca libOBS no contiene arquitectura Intel x86_64."
+OBS_ARCHS="$(lipo -archs "$LIBOBS_BINARY" 2>/dev/null || true)"
+case " $OBS_ARCHS " in
+  *" x86_64 "*) ;;
+  *) fail "La biblioteca libOBS no contiene arquitectura Intel x86_64 (detectado: ${OBS_ARCHS:-desconocida})." ;;
+esac
 
 mkdir -p "$APP_PATH/Contents/Frameworks" "$APP_PATH/Contents/PlugIns" "$APP_PATH/Contents/Resources"
 rsync -a "$FRAMEWORKS/" "$APP_PATH/Contents/Frameworks/"
