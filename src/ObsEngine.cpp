@@ -184,8 +184,7 @@ void ObsEngine::shutdown()
 
     if (sceneSource_) {
         obs_set_output_source(0, nullptr);
-        obs_source_release(sceneSource_);
-        sceneSource_ = nullptr;
+        sceneSource_ = nullptr; // La escena conserva la propiedad de su source.
     }
     if (scene_) {
         obs_scene_release(scene_);
