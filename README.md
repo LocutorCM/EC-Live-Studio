@@ -77,3 +77,7 @@ El perfil de arranque está limitado a 720p30 para reducir carga en Mac Intel. L
 5. Implementar propiedades de fuentes, lista de escenas y persistencia.
 6. Añadir mezclador, grabación, encoder y RTMP.
 7. Firmar, empaquetar y validar el DMG.
+
+## Compilación automática de prueba
+
+El repositorio incluye un workflow de GitHub Actions para compilar la versión Intel y producir un DMG de prueba. Se ejecuta al modificar el código de la app o desde **Actions → Build EC Live Studio (Intel) → Run workflow**. Usa un runner Intel macOS 15, Qt 6.8.3 y el runtime oficial OBS 32.1.2 Intel; el objetivo del bundle sigue siendo macOS 12. El DMG resultante es un artefacto de prueba sin notarización y debe validarse en el Mac Monterey real antes de considerarse listo.
