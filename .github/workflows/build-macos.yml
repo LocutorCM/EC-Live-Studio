@@ -9,6 +9,7 @@ on:
       - "macos/**"
       - "scripts/**"
       - "CMakeLists.txt"
+      - "README.md"
       - ".github/workflows/build-macos.yml"
 
 permissions:
