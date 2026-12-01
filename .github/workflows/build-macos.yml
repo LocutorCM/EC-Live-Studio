@@ -1,0 +1,90 @@
+name: Build EC Live Studio (Intel)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "macos/**"
+      - "scripts/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/build-macos.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-intel:
+    # GitHub's Intel macOS runner; build target remains x86_64 / macOS 12.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install cmake python
+          python3 -m pip install --user aqtinstall
+
+      - name: Install Qt 6.8.3 for Intel
+        run: |
+          python3 -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
+          echo "Qt6_DIR=$RUNNER_TEMP/Qt/6.8.3/macos/lib/cmake/Qt6" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/Qt/6.8.3/macos/bin" >> "$GITHUB_PATH"
+
+      - name: Download OBS 32.1.2 Intel runtime
+        run: |
+          curl -fL --retry 3 \
+            "https://github.com/obsproject/obs-studio/releases/download/32.1.2/OBS-Studio-32.1.2-macOS-Intel.dmg" \
+            -o "$RUNNER_TEMP/OBS-32.1.2-Intel.dmg"
+          hdiutil attach "$RUNNER_TEMP/OBS-32.1.2-Intel.dmg" -nobrowse -quiet
+          OBS_APP="$(find /Volumes -maxdepth 3 -name OBS.app -type d -print -quit)"
+          test -n "$OBS_APP"
+          ditto "$OBS_APP" "$RUNNER_TEMP/OBS.app"
+          hdiutil detach "$(dirname "$OBS_APP")" -quiet || true
+          echo "OBS_APP=$RUNNER_TEMP/OBS.app" >> "$GITHUB_ENV"
+
+      - name: Verify Intel runtime
+        run: |
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OBS_APP/Contents/Info.plist"
+          lipo -verify_arch x86_64 "$OBS_APP/Contents/Frameworks/libobs.framework/Versions/Current/libobs"
+
+      - name: Configure and compile
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DQt6_DIR="$Qt6_DIR" \
+            -DLIBOBS_ROOT="$OBS_APP/Contents/Frameworks"
+          cmake --build build --config Release --parallel 2
+
+      - name: Assemble OBS runtime
+        run: |
+          bash scripts/import-obs-runtime.sh "build/ECLiveStudio.app"
+          macdeployqt "build/ECLiveStudio.app" -always-overwrite
+
+      - name: Verify bundle architecture and sign locally
+        run: |
+          test -x "build/ECLiveStudio.app/Contents/MacOS/ECLiveStudio"
+          lipo -verify_arch x86_64 "build/ECLiveStudio.app/Contents/MacOS/ECLiveStudio"
+          codesign --force --deep --sign - "build/ECLiveStudio.app"
+          codesign --verify --deep --strict "build/ECLiveStudio.app"
+
+      - name: Create test DMG
+        run: |
+          hdiutil create -volname "EC Live Studio" \
+            -srcfolder "build/ECLiveStudio.app" \
+            -ov -format UDZO "build/EC-Live-Studio-Intel.dmg"
+
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: EC-Live-Studio-macOS-Intel-test
+          path: |
+            build/EC-Live-Studio-Intel.dmg
+            build/ECLiveStudio.app
+          if-no-files-found: error
+          retention-days: 14
