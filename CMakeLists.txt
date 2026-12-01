@@ -26,6 +26,25 @@ if(NOT SIMDE_INCLUDE_DIR OR NOT EXISTS "${SIMDE_INCLUDE_DIR}/simde/x86/sse2.h")
   message(FATAL_ERROR
     "No se encontró SIMDe. Instala SIMDe y define SIMDE_INCLUDE_DIR al directorio include que contiene simde/x86/sse2.h.")
 endif()
+# OBS 32.1.2 ships obs-config.h but not the generated obsconfig.h.
+# Generate that companion header from the exact template in the matching source tag.
+if(NOT EXISTS "${LIBOBS_INCLUDE_DIR}/obsconfig.h.in")
+  message(FATAL_ERROR
+    "Falta obsconfig.h.in en ${LIBOBS_INCLUDE_DIR}. Se necesitan los headers fuente de OBS 32.1.2.")
+endif()
+set(OBS_RELEASE_CANDIDATE 0)
+set(OBS_BETA 0)
+set(OBS_DATA_PATH "data")
+set(OBS_PLUGIN_PATH "PlugIns")
+set(OBS_PLUGIN_DESTINATION "PlugIns")
+set(OBS_GENERATED_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/obs-generated/config")
+file(MAKE_DIRECTORY "${OBS_GENERATED_CONFIG_DIR}")
+configure_file(
+  "${LIBOBS_INCLUDE_DIR}/obsconfig.h.in"
+  "${OBS_GENERATED_CONFIG_DIR}/obsconfig.h"
+  @ONLY
+)
+
 find_path(LIBOBS_INCLUDE_DIR obs.h
   HINTS
     "${LIBOBS_ROOT}/include"
@@ -63,6 +82,7 @@ qt_add_executable(ECLiveStudio MACOSX_BUNDLE
 )
 target_include_directories(ECLiveStudio BEFORE PRIVATE
   "${SIMDE_INCLUDE_DIR}"
+  "${OBS_GENERATED_CONFIG_DIR}"
   "${LIBOBS_INCLUDE_DIR}"
 )
 if(APPLE AND EC_QT_FRAMEWORK_DIR)
