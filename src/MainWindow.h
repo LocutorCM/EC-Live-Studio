@@ -3,6 +3,7 @@
 #include <memory>
 
 
+class ObsEngine;
 class QLabel;
 class QPushButton;
 class QPlainTextEdit;
