@@ -159,8 +159,6 @@ void ObsEngine::resizePreview(int width, int height)
         obs_display_resize(display_, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 }
 
-//
-}
 
 void ObsEngine::drawPreview(void *, uint32_t, uint32_t)
 {
