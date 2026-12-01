@@ -21,6 +21,11 @@ endif()
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 set(LIBOBS_ROOT "" CACHE PATH "Ruta a libobs.framework o al prefijo de libOBS")
+set(SIMDE_INCLUDE_DIR "" CACHE PATH "Directorio include de SIMDe (contiene simde/x86/sse2.h)")
+if(NOT SIMDE_INCLUDE_DIR OR NOT EXISTS "${SIMDE_INCLUDE_DIR}/simde/x86/sse2.h")
+  message(FATAL_ERROR
+    "No se encontró SIMDe. Instala SIMDe y define SIMDE_INCLUDE_DIR al directorio include que contiene simde/x86/sse2.h.")
+endif()
 find_path(LIBOBS_INCLUDE_DIR obs.h
   HINTS
     "${LIBOBS_ROOT}/include"
@@ -56,7 +61,10 @@ qt_add_executable(ECLiveStudio MACOSX_BUNDLE
   src/MainWindow.cpp src/MainWindow.h
   src/ObsEngine.cpp src/ObsEngine.h
 )
-target_include_directories(ECLiveStudio BEFORE PRIVATE "${LIBOBS_INCLUDE_DIR}")
+target_include_directories(ECLiveStudio BEFORE PRIVATE
+  "${SIMDE_INCLUDE_DIR}"
+  "${LIBOBS_INCLUDE_DIR}"
+)
 if(APPLE AND EC_QT_FRAMEWORK_DIR)
   # -F order matters: QtWidgets must resolve from the selected Qt SDK first.
   target_compile_options(ECLiveStudio PRIVATE "-F${EC_QT_FRAMEWORK_DIR}")
