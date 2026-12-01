@@ -156,7 +156,9 @@ bool ObsEngine::attachPreview(QWidget *nativeWidget, QString *error)
 void ObsEngine::drawPreview(void *, uint32_t, uint32_t)
 {
     gs_reset_viewport();
-    gs_clear(GS_CLEAR_COLOR, nullptr, 0.0f, 0);
+    struct vec4 clearColor;
+    vec4_set(&clearColor, 0.035f, 0.043f, 0.063f, 1.0f);
+    gs_clear(GS_CLEAR_COLOR, &clearColor, 0.0f, 0);
     obs_render_main_texture();
 }
 
