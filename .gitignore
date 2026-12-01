@@ -1,0 +1,10 @@
+build/
+out/
+dist/
+*.app/
+*.dmg
+*.xcarchive
+.DS_Store
+*.user
+*.log
+.env
