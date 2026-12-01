@@ -34,8 +34,19 @@ jobs:
       - name: Install Qt 6.8.3 for Intel
         run: |
           "$RUNNER_TEMP/qt-venv/bin/python" -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
-          echo "Qt6_DIR=$RUNNER_TEMP/Qt/6.8.3/macos/lib/cmake/Qt6" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/Qt/6.8.3/macos/bin" >> "$GITHUB_PATH"
+          QT_ROOT="$RUNNER_TEMP/Qt/6.8.3/macos"
+          test -d "$QT_ROOT/lib/cmake/Qt6"
+          QT_WIDGETS_HEADER="$(find "$QT_ROOT" -path '*/QtWidgets/qtwidgetsglobal.h' -print -quit)"
+          if [ -z "$QT_WIDGETS_HEADER" ]; then
+            echo "ERROR: Qt 6.8.3 package is missing QtWidgets/qtwidgetsglobal.h"
+            find "$QT_ROOT" -maxdepth 5 -iname '*qtwidgetsglobal*' -print
+            exit 1
+          fi
+          echo "QtWidgets header: $QT_WIDGETS_HEADER"
+          echo "QT_ROOT=$QT_ROOT" >> "$GITHUB_ENV"
+          echo "Qt6_DIR=$QT_ROOT/lib/cmake/Qt6" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$QT_ROOT" >> "$GITHUB_ENV"
+          echo "$QT_ROOT/bin" >> "$GITHUB_PATH"
 
       - name: Download OBS 32.1.2 Intel runtime
         run: |
