@@ -7,11 +7,15 @@ class QLabel;
 class QPushButton;
 class QPlainTextEdit;
 class QWidget;
+class QResizeEvent;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void initializeEngine();
