@@ -11,6 +11,7 @@ public:
 
     bool initialize(QString *error = nullptr);
     bool attachPreview(QWidget *nativeWidget, QString *error = nullptr);
+    void resizePreview(int width, int height);
     bool addCameraSource(QString *error = nullptr);
     bool addDisplayCaptureSource(QString *error = nullptr);
     void shutdown();
