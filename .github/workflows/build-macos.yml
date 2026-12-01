@@ -26,7 +26,7 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install cmake python
+          brew install cmake python simde
           python3 -m venv "$RUNNER_TEMP/qt-venv"
           "$RUNNER_TEMP/qt-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/qt-venv/bin/python" -m pip install "aqtinstall==3.3.0"
@@ -53,6 +53,11 @@ jobs:
           fi
           echo "Verified QtWidgets header: $QT_WIDGETS_HEADER"
           echo "QT_ROOT=$QT_ROOT" >> "$GITHUB_ENV"
+          SIMDE_PREFIX="$(brew --prefix simde)"
+          SIMDE_INCLUDE_DIR="$SIMDE_PREFIX/include"
+          test -f "$SIMDE_INCLUDE_DIR/simde/x86/sse2.h"
+          echo "SIMDe header verified: $SIMDE_INCLUDE_DIR/simde/x86/sse2.h"
+          echo "SIMDE_INCLUDE_DIR=$SIMDE_INCLUDE_DIR" >> "$GITHUB_ENV"
           echo "Qt6_DIR=$QT_ROOT/lib/cmake/Qt6" >> "$GITHUB_ENV"
           echo "Qt6Widgets_DIR=$QT_ROOT/lib/cmake/Qt6Widgets" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$QT_ROOT" >> "$GITHUB_ENV"
@@ -110,7 +115,7 @@ jobs:
             -DLIBOBS_ROOT="$OBS_APP/Contents/Frameworks" \
             -DLIBOBS_INCLUDE_DIR="$LIBOBS_INCLUDE_DIR" \
             -DLIBOBS_LIBRARY="$LIBOBS_LIBRARY"
-          cmake --build build --config Release --parallel 2
+          cmake --build build --config Release --parallel 2 --verbose
 
       - name: Assemble OBS runtime
         run: |
