@@ -68,6 +68,10 @@ jobs:
           test -n "$OBS_APP"
           ditto "$OBS_APP" "$RUNNER_TEMP/OBS.app"
           hdiutil detach "$(dirname "$OBS_APP")" -quiet || true
+          # Use the single Qt SDK installed by this workflow. Remove OBS's
+          # duplicate Qt frameworks so they cannot shadow its headers or libs.
+          find "$RUNNER_TEMP/OBS.app/Contents/Frameworks" -maxdepth 1 \\
+            -type d -name 'Qt*.framework' -print -exec rm -rf {} +
           echo "OBS_APP=$RUNNER_TEMP/OBS.app" >> "$GITHUB_ENV"
 
       - name: Verify Intel runtime
