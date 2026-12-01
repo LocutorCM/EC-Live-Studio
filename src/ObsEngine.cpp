@@ -153,6 +153,15 @@ bool ObsEngine::attachPreview(QWidget *nativeWidget, QString *error)
     return true;
 }
 
+void ObsEngine::resizePreview(int width, int height)
+{
+    if (display_ && width > 0 && height > 0)
+        obs_display_resize(display_, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
+}
+
+//
+}
+
 void ObsEngine::drawPreview(void *, uint32_t, uint32_t)
 {
     gs_reset_viewport();
