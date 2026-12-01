@@ -7,6 +7,8 @@
 #include <QHBoxLayout>
 #include <QComboBox>
 #include <QWidget>
+#include <QResizeEvent>
+#include <QShowEvent>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), engine_(std::make_unique<ObsEngine>())
@@ -149,4 +151,14 @@ void MainWindow::addDisplayCapture()
         log_->appendPlainText("Fuente de captura de pantalla agregada. macOS puede solicitar permiso de Grabación de pantalla.");
     else
         log_->appendPlainText(error);
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    if (engine_ && engine_->hasPreview() && preview_) {
+        const qreal scale = preview_->devicePixelRatioF();
+        engine_->resizePreview(qMax(1, qRound(preview_->width() * scale)),
+                               qMax(1, qRound(preview_->height() * scale)));
+    }
 }
