@@ -54,6 +54,7 @@ set_target_properties(ECLiveStudio PROPERTIES
   MACOSX_BUNDLE_GUI_IDENTIFIER "com.locutorcm.eclivestudio"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
   BUILD_RPATH "@executable_path/../Frameworks"
   INSTALL_RPATH "@executable_path/../Frameworks"
 )
