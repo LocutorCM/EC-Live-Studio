@@ -19,6 +19,7 @@ set(LIBOBS_ROOT "" CACHE PATH "Ruta a libobs.framework o al prefijo de libOBS")
 find_path(LIBOBS_INCLUDE_DIR obs.h
   HINTS
     "${LIBOBS_ROOT}/include"
+    "${LIBOBS_ROOT}/libobs.framework/Headers"
     "${LIBOBS_ROOT}/Headers"
     "${LIBOBS_ROOT}/libobs"
     "${LIBOBS_ROOT}/Versions/Current/Headers"
