@@ -20,19 +20,23 @@ find_path(LIBOBS_INCLUDE_DIR obs.h
   HINTS
     "${LIBOBS_ROOT}/include"
     "${LIBOBS_ROOT}/libobs.framework/Headers"
+    "${LIBOBS_ROOT}/libobs.framework/Versions/Current/Headers"
+    "${LIBOBS_ROOT}/libobs.framework/Versions/A/Headers"
     "${LIBOBS_ROOT}/Headers"
     "${LIBOBS_ROOT}/libobs"
     "${LIBOBS_ROOT}/Versions/Current/Headers"
-  PATH_SUFFIXES libobs Headers include
+    "${LIBOBS_ROOT}/Versions/A/Headers"
+  NO_DEFAULT_PATH
 )
 find_library(LIBOBS_LIBRARY
   NAMES obs libobs
   HINTS
     "${LIBOBS_ROOT}"
+    "${LIBOBS_ROOT}/libobs.framework"
+    "${LIBOBS_ROOT}/libobs.framework/Versions/Current"
+    "${LIBOBS_ROOT}/libobs.framework/Versions/A"
     "${LIBOBS_ROOT}/lib"
-    "${LIBOBS_ROOT}/Versions/Current"
-    "${LIBOBS_ROOT}/Versions/Current"
-  PATH_SUFFIXES Frameworks
+  NO_DEFAULT_PATH
 )
 
 if(NOT LIBOBS_INCLUDE_DIR OR NOT LIBOBS_LIBRARY)
