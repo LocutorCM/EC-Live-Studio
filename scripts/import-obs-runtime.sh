@@ -31,5 +31,11 @@ rsync -a "$PLUGINS/" "$APP_PATH/Contents/PlugIns/"
 mkdir -p "$APP_PATH/Contents/Resources/data"
 rsync -a "$DATA/" "$APP_PATH/Contents/Resources/data/"
 
+cat > "$APP_PATH/Contents/Resources/qt.conf" <<'QTCONF'
+[Paths]
+Prefix = ..
+Plugins = PlugIns
+QTCONF
+
 printf '\nRuntime OBS %s importado en:\n%s\n' "$OBS_VERSION" "$APP_PATH"
 printf 'Siguiente paso: compilar con la misma versión principal de Qt usada por OBS 32.1.2 y validar permisos/captura en Monterey.\n'
