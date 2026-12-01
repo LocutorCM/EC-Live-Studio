@@ -52,7 +52,14 @@ jobs:
       - name: Verify Intel runtime
         run: |
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OBS_APP/Contents/Info.plist"
-          lipo -verify_arch x86_64 "$OBS_APP/Contents/Frameworks/libobs.framework/Versions/Current/libobs"
+          OBS_LIB="$OBS_APP/Contents/Frameworks/libobs.framework/Versions/Current/libobs"
+          test -f "$OBS_LIB"
+          OBS_ARCHS="$(lipo -archs "$OBS_LIB")"
+          echo "libobs architectures: $OBS_ARCHS"
+          case " $OBS_ARCHS " in
+            *" x86_64 "*) ;;
+            *) echo "ERROR: libobs does not contain x86_64"; exit 1 ;;
+          esac
 
       - name: Configure and compile
         run: |
@@ -71,8 +78,14 @@ jobs:
 
       - name: Verify bundle architecture and sign locally
         run: |
-          test -x "build/ECLiveStudio.app/Contents/MacOS/ECLiveStudio"
-          lipo -verify_arch x86_64 "build/ECLiveStudio.app/Contents/MacOS/ECLiveStudio"
+          APP_BIN="build/ECLiveStudio.app/Contents/MacOS/ECLiveStudio"
+          test -x "$APP_BIN"
+          APP_ARCHS="$(lipo -archs "$APP_BIN")"
+          echo "EC Live Studio architectures: $APP_ARCHS"
+          case " $APP_ARCHS " in
+            *" x86_64 "*) ;;
+            *) echo "ERROR: EC Live Studio does not contain x86_64"; exit 1 ;;
+          esac
           codesign --force --deep --sign - "build/ECLiveStudio.app"
           codesign --verify --deep --strict "build/ECLiveStudio.app"
 
