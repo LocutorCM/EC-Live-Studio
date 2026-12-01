@@ -1,80 +1,79 @@
 # EC Live Studio
 
-Aplicación de escritorio de streaming para Mac Intel, con interfaz propia basada en Qt y motor multimedia libOBS.
+Aplicación de escritorio de streaming para Mac Intel con macOS Monterey 12, interfaz propia en Qt y motor multimedia libOBS.
 
-> **Estado actual: prototipo técnico.** Este repositorio contiene una ventana inicial y una base de compilación. Todavía no es un OBS alternativo funcional, no permite emitir ni grabar y no genera un DMG listo para instalar. No se debe presentar como terminado.
+> **Estado: integración inicial en desarrollo.** Ya existe código para iniciar libOBS, cargar los módulos macOS de cámara y captura de pantalla, crear una escena 720p30 y dibujar la textura principal en una superficie nativa Qt. Todavía no se ha compilado ni validado en un Mac real. No hay DMG ni se debe considerar funcional hasta completar esa prueba.
 
-## Objetivo de plataforma
+## Versión de OBS fijada
 
-- Objetivo de despliegue: macOS 12 Monterey (Intel x86_64).
-- Interfaz propia, ligera, con Qt 6.
-- Motor multimedia: libOBS, sin reimplementar captura ni codificación.
-- Plataformas previstas: Twitch, TikTok LIVE (si TikTok habilita RTMP para la cuenta), YouTube y RTMP personalizado.
-- Perfil conservador inicial previsto: 720p30.
-- Credenciales protegidas mediante macOS Keychain en la versión funcional.
+La base de compatibilidad es **OBS Studio 32.1.2 Intel (x86_64)**. OBS confirma que 32.1.2 es la última versión compatible con macOS 12; OBS 32.2.x no inicia en Monterey debido a un cambio de Qt. No actualizar libOBS por separado: los módulos deben proceder de la misma compilación.
 
-## Estado de funciones
+## Funciones implementadas en código
 
-| Área | Estado |
+| Función | Estado |
 |---|---|
-| Ventana inicial Qt | Prototipo |
-| Detección/enlace de libOBS | Base CMake; falta validar en Mac |
-| Inicio de libOBS | Implementación inicial, aún sin validar |
-| Vista previa real | Pendiente |
-| Escenas y fuentes reales | Pendiente |
-| Mezclador y dispositivos de audio | Pendiente |
-| Grabación | Pendiente |
-| Twitch / TikTok / YouTube / RTMP | Pendiente |
-| Multistream | Pendiente |
-| Empaquetado de plugins y datos OBS | Pendiente |
-| DMG firmado y probado | Pendiente |
+| Inicio de libOBS | Código agregado; falta validar en Monterey |
+| Carga de `mac-avcapture.plugin` | Código agregado; falta probar |
+| Carga de `mac-capture.plugin` | Código agregado; falta probar |
+| Escena principal 1280×720 / 30 FPS | Código agregado |
+| Vista previa en widget Qt nativo | Código agregado; falta validar en GPU Intel |
+| Botón Agregar cámara | Conectado a `macos-avcapture`; falta probar permisos y dispositivos |
+| Botón Capturar pantalla | Conectado a `display_capture`; falta probar permisos |
+| Mezclador, grabación y transmisión | Pendientes |
+| DMG | Pendiente |
 
-Los botones de grabar y transmitir que aparecen en la ventana actual son todavía elementos de interfaz y **no inician una emisión**.
+## Estructura esperada del bundle
 
-## Compatibilidad de libOBS
+El ejecutable necesita el runtime de la misma distribución OBS 32.1.2 Intel:
 
-La versión del motor OBS debe elegirse con cuidado. La guía actual de compilación de OBS para macOS indica macOS 13.5 como mínimo, por lo que esa rama actual no sirve como base directa para garantizar compatibilidad con Monterey 12. Para este proyecto hay que fijar una versión anterior de OBS/libOBS que todavía sea compatible con macOS 12 y probarla en un Mac Intel real.
+- `Contents/Frameworks/`: `libobs.framework`, backend OpenGL y dependencias.
+- `Contents/PlugIns/`: bundles oficiales `.plugin`, incluidos `mac-avcapture.plugin` y `mac-capture.plugin`.
+- `Contents/Resources/data/libobs/`: efectos y datos base.
+- `Contents/Resources/data/obs-plugins/`: datos/locales de módulos.
 
-No basta con enlazar la biblioteca: la aplicación final también debe incluir las bibliotecas auxiliares, módulos/plugins y datos de OBS en la estructura correcta. El prototipo actual todavía no hace ese empaquetado.
+No basta con copiar únicamente `libobs.framework`: las dependencias, módulos y archivos de datos deben conservar su estructura.
 
-## Requisitos de desarrollo
+## Importar el runtime desde OBS 32.1.2
 
-- Mac Intel x86_64 con macOS 12 o posterior.
-- Xcode Command Line Tools.
-- CMake 3.24 o posterior.
-- Qt 6 compatible con macOS 12.
-- libOBS de una versión compatible con Monterey, con encabezados y biblioteca.
-- Plugins y datos de OBS de la misma compilación de libOBS.
-
-## Compilar la base actual
-
-Configura las rutas a Qt 6 y libOBS:
+Instala la versión oficial Intel OBS 32.1.2 y compila primero la app. Después ejecuta:
 
 ```bash
-export Qt6_DIR="/ruta/a/Qt/6.x/macos/lib/cmake/Qt6"
-export LIBOBS_ROOT="/ruta/a/libobs.framework"
+OBS_APP="/Applications/OBS.app" \
+bash scripts/import-obs-runtime.sh "build/ECLiveStudio.app"
+```
+
+El script verifica la versión 32.1.2, comprueba arquitectura x86_64 y copia frameworks, módulos y datos al bundle de EC Live Studio. No copia configuraciones personales ni credenciales.
+
+## Requisitos para compilar
+
+- Mac Intel x86_64 con macOS 12 Monterey.
+- Xcode Command Line Tools.
+- CMake 3.24+ y Qt 6 compatible con Monterey.
+- Runtime oficial OBS 32.1.2 Intel importado al bundle.
+- Qt de compilación compatible con la versión Qt usada por OBS 32.1.2.
+
+Ejemplo de configuración:
+
+```bash
+export Qt6_DIR="/ruta/a/Qt6/lib/cmake/Qt6"
+export LIBOBS_ROOT="/ruta/a/OBS.app/Contents/Frameworks"
 bash scripts/build-macos.sh
 ```
 
-`LIBOBS_ROOT` también puede apuntar a un prefijo de desarrollo que contenga los encabezados `obs.h` y la biblioteca. El script comprueba que se ejecute en macOS Intel y fija el destino mínimo en macOS 12.0.
+## Permisos de macOS
 
-Una compilación exitosa de esta base **no significa** que la aplicación ya tenga plugins/datos de OBS empaquetados ni que esté lista para distribuir.
-
-## Seguridad
-
-- Nunca subir claves RTMP, tokens OAuth, secretos ni archivos de credenciales al repositorio.
-- La versión final debe guardar tokens en macOS Keychain.
-- TikTok no garantiza acceso RTMP a todas las cuentas; depende de los permisos que TikTok conceda.
+El bundle incluye descripciones de uso de cámara y micrófono. macOS también requiere que el usuario autorice Cámara, Micrófono y Grabación de pantalla en Privacidad y seguridad. Después de conceder el permiso de pantalla puede ser necesario cerrar y volver a abrir la aplicación.
 
 ## Rendimiento
 
-El perfil inicial previsto es 720p30 para reducir carga. El rendimiento real depende del modelo exacto de CPU/GPU, memoria, encoder, cámara, escenas y conexión. No se promete ausencia total de frames perdidos en todos los Mac Intel.
+El perfil de arranque está limitado a 720p30 para reducir carga en Mac Intel. La capacidad real depende de CPU, GPU, memoria, cámara, escenas y encoder. No se promete ausencia de frames perdidos sin probar el equipo concreto.
 
-## Próximas fases
+## Pendiente antes de declarar funcional
 
-1. Fijar una versión de libOBS compatible con Monterey y validar el arranque en Mac Intel.
-2. Empaquetar correctamente frameworks, módulos/plugins y datos.
-3. Integrar una vista previa real, escenas y fuentes de captura.
-4. Implementar audio, grabación y salidas RTMP.
-5. Añadir autenticación de plataformas y multistream donde esté permitido.
-6. Compilar, probar, firmar y generar un DMG en hardware compatible.
+1. Compilar contra el runtime importado y resolver cualquier incompatibilidad de Qt/ABI.
+2. Ejecutar en Monterey Intel y verificar carga de módulos en el log de libOBS.
+3. Confirmar preview estable y redimensionamiento del área.
+4. Probar selección real de cámara y captura de pantalla con permisos.
+5. Implementar propiedades de fuentes, lista de escenas y persistencia.
+6. Añadir mezclador, grabación, encoder y RTMP.
+7. Firmar, empaquetar y validar el DMG.
