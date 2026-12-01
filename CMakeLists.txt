@@ -7,18 +7,44 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
+# La versión mínima se fija explícitamente para no generar binarios que
+# requieran un macOS más nuevo que Monterey.
+if(APPLE)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version" FORCE)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
-set(LIBOBS_ROOT "" CACHE PATH "Prefix containing libobs headers and library")
-find_path(LIBOBS_INCLUDE_DIR obs.h HINTS "${LIBOBS_ROOT}/include" "${LIBOBS_ROOT}/libobs" PATH_SUFFIXES libobs)
-find_library(LIBOBS_LIBRARY NAMES obs libobs HINTS "${LIBOBS_ROOT}/lib" "${LIBOBS_ROOT}/bin")
+set(LIBOBS_ROOT "" CACHE PATH "Ruta a libobs.framework o al prefijo de libOBS")
+find_path(LIBOBS_INCLUDE_DIR obs.h
+  HINTS
+    "${LIBOBS_ROOT}/include"
+    "${LIBOBS_ROOT}/Headers"
+    "${LIBOBS_ROOT}/libobs"
+    "${LIBOBS_ROOT}/Versions/Current/Headers"
+  PATH_SUFFIXES libobs Headers include
+)
+find_library(LIBOBS_LIBRARY
+  NAMES obs libobs
+  HINTS
+    "${LIBOBS_ROOT}"
+    "${LIBOBS_ROOT}/lib"
+    "${LIBOBS_ROOT}/Versions/Current"
+    "${LIBOBS_ROOT}/Versions/Current"
+  PATH_SUFFIXES Frameworks
+)
 
 if(NOT LIBOBS_INCLUDE_DIR OR NOT LIBOBS_LIBRARY)
-  message(FATAL_ERROR "libOBS no encontrado. Configura -DLIBOBS_ROOT=/ruta/a/libobs compatible con macOS 12.")
+  message(FATAL_ERROR
+    "No se encontró libOBS. En LIBOBS_ROOT indica la ruta a libobs.framework "
+    "o al prefijo de desarrollo que contenga obs.h y la biblioteca."
+  )
 endif()
 
 qt_add_executable(ECLiveStudio MACOSX_BUNDLE
-  src/main.cpp src/MainWindow.cpp src/MainWindow.h src/ObsEngine.cpp src/ObsEngine.h
+  src/main.cpp
+  src/MainWindow.cpp src/MainWindow.h
+  src/ObsEngine.cpp src/ObsEngine.h
 )
 target_include_directories(ECLiveStudio PRIVATE "${LIBOBS_INCLUDE_DIR}")
 target_link_libraries(ECLiveStudio PRIVATE Qt6::Widgets "${LIBOBS_LIBRARY}")
@@ -28,4 +54,6 @@ set_target_properties(ECLiveStudio PROPERTIES
   MACOSX_BUNDLE_GUI_IDENTIFIER "com.locutorcm.eclivestudio"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  BUILD_RPATH "@executable_path/../Frameworks"
+  INSTALL_RPATH "@executable_path/../Frameworks"
 )
