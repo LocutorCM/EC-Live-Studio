@@ -70,8 +70,12 @@ jobs:
           hdiutil detach "$(dirname "$OBS_APP")" -quiet || true
           # Use the single Qt SDK installed by this workflow. Remove OBS's
           # duplicate Qt frameworks so they cannot shadow its headers or libs.
-          find "$RUNNER_TEMP/OBS.app/Contents/Frameworks" -maxdepth 1 \\
-            -type d -name 'Qt*.framework' -print -exec rm -rf {} +
+          OBS_FRAMEWORKS="$RUNNER_TEMP/OBS.app/Contents/Frameworks"
+          for framework in "$OBS_FRAMEWORKS"/Qt*.framework; do
+            [ -d "$framework" ] || continue
+            echo "Removing duplicate OBS Qt framework: $framework"
+            rm -rf "$framework"
+          done
           echo "OBS_APP=$RUNNER_TEMP/OBS.app" >> "$GITHUB_ENV"
 
       - name: Verify Intel runtime
