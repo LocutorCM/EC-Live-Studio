@@ -29,22 +29,32 @@ jobs:
           brew install cmake python
           python3 -m venv "$RUNNER_TEMP/qt-venv"
           "$RUNNER_TEMP/qt-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/qt-venv/bin/python" -m pip install aqtinstall
+          "$RUNNER_TEMP/qt-venv/bin/python" -m pip install "aqtinstall==3.3.0"
 
       - name: Install Qt 6.8.3 for Intel
         run: |
-          "$RUNNER_TEMP/qt-venv/bin/python" -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
+          # Never reuse a partially populated SDK from an earlier runner step.
+          rm -rf "$RUNNER_TEMP/Qt"
+          mkdir -p "$RUNNER_TEMP/Qt"
+          # Qt Widgets is part of qtbase; request that archive explicitly.
+          "$RUNNER_TEMP/qt-venv/bin/python" -m aqt install-qt mac desktop 6.8.3 clang_64 --archives qtbase --outputdir "$RUNNER_TEMP/Qt"
           QT_ROOT="$RUNNER_TEMP/Qt/6.8.3/macos"
           test -d "$QT_ROOT/lib/cmake/Qt6"
-          QT_WIDGETS_HEADER="$(find "$QT_ROOT" -path '*/QtWidgets/qtwidgetsglobal.h' -print -quit)"
+          test -d "$QT_ROOT/lib/cmake/Qt6Widgets"
+          echo "Qt installation contents:"
+          ls -la "$QT_ROOT"
+          echo "QtWidgets framework headers:"
+          find "$QT_ROOT" -maxdepth 7 -path '*QtWidgets.framework*' -print | head -80
+          QT_WIDGETS_HEADER="$(find "$QT_ROOT" -type f -name qtwidgetsglobal.h -print -quit)"
           if [ -z "$QT_WIDGETS_HEADER" ]; then
-            echo "ERROR: Qt 6.8.3 package is missing QtWidgets/qtwidgetsglobal.h"
-            find "$QT_ROOT" -maxdepth 5 -iname '*qtwidgetsglobal*' -print
+            echo "ERROR: qtbase archive did not install qtwidgetsglobal.h"
+            find "$QT_ROOT" -iname '*widget*' -print | head -200
             exit 1
           fi
-          echo "QtWidgets header: $QT_WIDGETS_HEADER"
+          echo "Verified QtWidgets header: $QT_WIDGETS_HEADER"
           echo "QT_ROOT=$QT_ROOT" >> "$GITHUB_ENV"
           echo "Qt6_DIR=$QT_ROOT/lib/cmake/Qt6" >> "$GITHUB_ENV"
+          echo "Qt6Widgets_DIR=$QT_ROOT/lib/cmake/Qt6Widgets" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$QT_ROOT" >> "$GITHUB_ENV"
           echo "$QT_ROOT/bin" >> "$GITHUB_PATH"
 
