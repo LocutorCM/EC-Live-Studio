@@ -37,11 +37,20 @@ info "Sistema: macOS ${MACOS_VERSION} · Intel x86_64"
 info "libOBS: ${LIBOBS_ROOT}"
 info "Configurando EC Live Studio con destino mínimo macOS 12.0..."
 
-cmake -S "$ROOT" -B "$BUILD_DIR" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+CMAKE_ARGS=(
+  -DCMAKE_BUILD_TYPE=Release
+  -DCMAKE_OSX_ARCHITECTURES=x86_64
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+  -DSIMDE_INCLUDE_DIR="$SIMDE_INCLUDE_DIR"
   -DLIBOBS_ROOT="$LIBOBS_ROOT"
+)
+if [[ -n "${EC_QT_FRAMEWORK_DIR:-}" ]]; then
+  CMAKE_ARGS+=("-DEC_QT_FRAMEWORK_DIR=$EC_QT_FRAMEWORK_DIR")
+fi
+if [[ -n "${Qt6_DIR:-}" ]]; then
+  CMAKE_ARGS+=("-DQt6_DIR=$Qt6_DIR")
+fi
+cmake -S "$ROOT" -B "$BUILD_DIR" "${CMAKE_ARGS[@]}"
 
 cmake --build "$BUILD_DIR" --config Release --parallel 2
 
