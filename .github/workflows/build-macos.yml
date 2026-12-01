@@ -60,6 +60,18 @@ jobs:
             *" x86_64 "*) ;;
             *) echo "ERROR: libobs does not contain x86_64"; exit 1 ;;
           esac
+          echo "Inspecting libobs.framework headers:"
+          find "$OBS_APP/Contents/Frameworks/libobs.framework" -name obs.h -print
+          OBS_HEADER="$(find "$OBS_APP/Contents/Frameworks/libobs.framework" -name obs.h -print -quit)"
+          if [ -z "$OBS_HEADER" ]; then
+            echo "ERROR: OBS application bundle contains the runtime framework but no obs.h development header."
+            echo "A libOBS SDK/header package is required to compile EC Live Studio."
+            exit 1
+          fi
+          OBS_INCLUDE_DIR="$(dirname "$OBS_HEADER")"
+          echo "Detected libOBS headers: $OBS_INCLUDE_DIR"
+          echo "LIBOBS_INCLUDE_DIR=$OBS_INCLUDE_DIR" >> "$GITHUB_ENV"
+          echo "LIBOBS_LIBRARY=$OBS_LIB" >> "$GITHUB_ENV"
 
       - name: Configure and compile
         run: |
