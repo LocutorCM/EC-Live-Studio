@@ -80,7 +80,9 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=x86_64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
             -DQt6_DIR="$Qt6_DIR" \
-            -DLIBOBS_ROOT="$OBS_APP/Contents/Frameworks"
+            -DLIBOBS_ROOT="$OBS_APP/Contents/Frameworks" \
+            -DLIBOBS_INCLUDE_DIR="$LIBOBS_INCLUDE_DIR" \
+            -DLIBOBS_LIBRARY="$LIBOBS_LIBRARY"
           cmake --build build --config Release --parallel 2
 
       - name: Assemble OBS runtime
