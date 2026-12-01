@@ -104,6 +104,9 @@ jobs:
           test -f "$RUNNER_TEMP/obs-source/libobs/obs.h"
           test -f "$RUNNER_TEMP/obs-source/libobs/obs-config.h"
           echo "LIBOBS_INCLUDE_DIR=$RUNNER_TEMP/obs-source/libobs" >> "$GITHUB_ENV"
+          echo "OBS_SOURCE_DIR=$RUNNER_TEMP/obs-source" >> "$GITHUB_ENV"
+          test -f "$RUNNER_TEMP/obs-source/libobs/data/default.effect"
+          echo "Verified OBS libobs data source: $RUNNER_TEMP/obs-source/libobs/data/default.effect"
 
       - name: Configure and compile
         run: |
