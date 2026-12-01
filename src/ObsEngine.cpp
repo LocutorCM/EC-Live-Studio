@@ -17,14 +17,14 @@ bool ObsEngine::initialize(QString *error)
 
     const QString resources = QDir(QCoreApplication::applicationDirPath())
                                   .absoluteFilePath("../Resources");
-    const QString pluginBinaryPath = QDir(resources).absoluteFilePath("obs-plugins/64bit");
-    const QString pluginDataPath = QDir(resources).absoluteFilePath("data/obs-plugins/%module%");
+    const QString frameworksPath = QDir(resources).absoluteFilePath("../Frameworks");
+    const QString pluginsPath = QDir(resources).absoluteFilePath("../PlugIns");
     const QString libobsDataPath = QDir(resources).absoluteFilePath("data/libobs");
     const QString configPath = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
                                    .absoluteFilePath("EC Live Studio/obs-module-config");
 
-    if (!QDir(pluginBinaryPath).exists()) {
-        if (error) *error = "No se encontró el directorio de módulos OBS: " + pluginBinaryPath;
+    if (!QDir(pluginsPath).exists() || !QDir(frameworksPath).exists()) {
+        if (error) *error = "Faltan los directorios PlugIns o Frameworks de libOBS dentro del bundle.";
         return false;
     }
     if (!QDir(libobsDataPath).exists()) {
@@ -40,9 +40,37 @@ bool ObsEngine::initialize(QString *error)
         return false;
     }
 
-    obs_add_module_path(pluginBinaryPath.toUtf8().constData(),
-                        pluginDataPath.toUtf8().constData());
-    obs_load_all_modules();
+    // En macOS los módulos oficiales se distribuyen como bundles .plugin.
+    // El backend OpenGL vive junto a libobs en Frameworks.
+    obs_add_module_path(frameworksPath.toUtf8().constData(),
+                        libobsDataPath.toUtf8().constData());
+
+    const auto loadPluginBundle = [&](const QString &bundleName,
+                                      const QString &binaryName) -> bool {
+        const QString bundle = QDir(pluginsPath).absoluteFilePath(
+            bundleName + ".plugin/Contents");
+        const QString binary = QDir(bundle).absoluteFilePath(
+            "MacOS/" + binaryName);
+        const QString data = QDir(bundle).absoluteFilePath("Resources");
+        if (!QFileInfo::exists(binary))
+            return false;
+        obs_module_t *module = nullptr;
+        if (obs_open_module(&module, binary.toUtf8().constData(),
+                            data.toUtf8().constData()) != MODULE_SUCCESS)
+            return false;
+        return module && obs_init_module(module);
+    };
+
+    if (!loadPluginBundle("mac-avcapture", "mac-avcapture")) {
+        if (error) *error = "No se pudo cargar mac-avcapture.plugin. Revisa que el bundle incluya el módulo Intel y sus dependencias.";
+        obs_shutdown();
+        return false;
+    }
+    if (!loadPluginBundle("mac-capture", "mac-capture")) {
+        if (error) *error = "No se pudo cargar mac-capture.plugin para capturar pantalla.";
+        obs_shutdown();
+        return false;
+    }
     obs_post_load_modules();
 
     struct obs_video_info video = {};
